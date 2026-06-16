@@ -1,4 +1,4 @@
-"use client"
+'use client';
 
 import React, { useEffect, useRef } from 'react';
 import * as THREE from 'three';
@@ -113,7 +113,7 @@ void main() {
 }
 `;
 
-export default function ColorBends({
+const ColorBends = React.memo(function ColorBends({
     className,
     style,
     rotation = 45,
@@ -126,7 +126,7 @@ export default function ColorBends({
     warpStrength = 1,
     mouseInfluence = 1,
     parallax = 0.5,
-    noise = 0.1
+    noise = 0.1,
 }: ColorBendsProps) {
     const containerRef = useRef<HTMLDivElement | null>(null);
     const rendererRef = useRef<THREE.WebGLRenderer | null>(null);
@@ -138,6 +138,8 @@ export default function ColorBends({
     const pointerTargetRef = useRef<THREE.Vector2>(new THREE.Vector2(0, 0));
     const pointerCurrentRef = useRef<THREE.Vector2>(new THREE.Vector2(0, 0));
     const pointerSmoothRef = useRef<number>(8);
+
+    const colorsString = JSON.stringify(colors);
 
     useEffect(() => {
         const container = containerRef.current!;
@@ -163,10 +165,10 @@ export default function ColorBends({
                 uPointer: { value: new THREE.Vector2(0, 0) },
                 uMouseInfluence: { value: mouseInfluence },
                 uParallax: { value: parallax },
-                uNoise: { value: noise }
+                uNoise: { value: noise },
             },
             premultipliedAlpha: true,
-            transparent: true
+            transparent: true,
         });
         materialRef.current = material;
 
@@ -176,10 +178,10 @@ export default function ColorBends({
         const renderer = new THREE.WebGLRenderer({
             antialias: false,
             powerPreference: 'high-performance',
-            alpha: true
+            alpha: true,
         });
         rendererRef.current = renderer;
-        (renderer).outputColorSpace = (THREE).SRGBColorSpace;
+        renderer.outputColorSpace = THREE.SRGBColorSpace;
         renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
         renderer.setClearColor(0x000000, transparent ? 0 : 1);
         renderer.domElement.style.width = '100%';
@@ -240,7 +242,7 @@ export default function ColorBends({
                 container.removeChild(renderer.domElement);
             }
         };
-    });
+    }, []);
 
     useEffect(() => {
         const material = materialRef.current;
@@ -266,7 +268,8 @@ export default function ColorBends({
             return new THREE.Vector3(v[0] / 255, v[1] / 255, v[2] / 255);
         };
 
-        const arr = (colors || []).filter(Boolean).slice(0, MAX_COLORS).map(toVec3);
+        const parsedColors = JSON.parse(colorsString) as string[];
+        const arr = (parsedColors || []).filter(Boolean).slice(0, MAX_COLORS).map(toVec3);
         for (let i = 0; i < MAX_COLORS; i++) {
             const vec = (material.uniforms.uColors.value as THREE.Vector3[])[i];
             if (i < arr.length) vec.copy(arr[i]);
@@ -276,19 +279,7 @@ export default function ColorBends({
 
         material.uniforms.uTransparent.value = transparent ? 1 : 0;
         if (renderer) renderer.setClearColor(0x000000, transparent ? 0 : 1);
-    }, [
-        rotation,
-        autoRotate,
-        speed,
-        scale,
-        frequency,
-        warpStrength,
-        mouseInfluence,
-        parallax,
-        noise,
-        colors,
-        transparent
-    ]);
+    }, [rotation, autoRotate, speed, scale, frequency, warpStrength, mouseInfluence, parallax, noise, colorsString, transparent]);
 
     useEffect(() => {
         const material = materialRef.current;
@@ -309,4 +300,6 @@ export default function ColorBends({
     }, []);
 
     return <div ref={containerRef} className={`w-full h-full relative overflow-hidden ${className}`} style={style} />;
-}
+});
+
+export default ColorBends;

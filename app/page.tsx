@@ -1,7 +1,7 @@
 'use client';
 
-import { UserType } from '@/@types/userType';
-import { getProfile } from '@/api/auth';
+import { UserType } from '@/types/userType';
+import { getProfile, logout } from '@/api/auth';
 import { useAuthStore } from '@/store/authStore';
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
@@ -16,19 +16,20 @@ import { useTheme } from 'next-themes';
 export default function Home() {
     const { theme, setTheme } = useTheme();
     const router = useRouter();
-    const { setUserID, setEmail, setAvatar, setUserName, logout, email, userName, avatar } = useAuthStore();
+    const { setUserID, setEmail, setUserName, clearStore, email, userName } = useAuthStore();
     const [loading, setLoading] = useState(true);
     const hasFetched = useRef(false);
 
-    const token = localStorage.getItem("accessToken");
-
+    const [token, setToken] = useState<string | null>(null);
 
     useEffect(() => {
-        if (!token) {
-            logout();
+        const storedToken = localStorage.getItem('accessToken');
+        if (!storedToken) {
+            clearStore();
             router.replace(PATH.SIGN_IN);
             return;
         }
+        setToken(storedToken);
 
         if (hasFetched.current) return;
         hasFetched.current = true;
@@ -38,27 +39,32 @@ export default function Home() {
                 const res: UserType = await getProfile();
                 setUserID(res.id);
                 setEmail(res.email);
-                setAvatar(res.avatar);
-                setUserName(res.full_name);
+                setUserName(res.userName);
             } catch {
-                logout();
+                clearStore();
                 router.replace(PATH.SIGN_IN);
-                return;
             } finally {
                 setLoading(false);
             }
         };
 
         fetchProfile();
-    }, [token, router, setUserID, setEmail, setAvatar, setUserName, logout]);
+    }, [router, setUserID, setEmail, setUserName, clearStore]);
 
-    const handleLogout = () => {
-        toast.success("Đăng xuất thành công!");
-        logout();
-        router.replace(PATH.SIGN_IN);
+    const handleLogout = async () => {
+        try {
+            await logout();
+            toast.success('Đăng xuất thành công!');
+            clearStore();
+            router.replace(PATH.SIGN_IN);
+        } catch {
+            clearStore();
+            router.replace(PATH.SIGN_IN);
+            return;
+        } finally {
+            setLoading(false);
+        }
     };
-
-
 
     if (loading) {
         return (
@@ -73,8 +79,8 @@ export default function Home() {
 
     return (
         <main className="flex min-h-screen flex-col items-center justify-center p-4 bg-linear-to-b from-background to-muted/20 relative">
-            <Button variant={"outline"} size={"icon"} className="absolute top-6 right-1/2 translate-x-1/2 md:right-8 rounded-full" onClick={() => setTheme(theme === "dark" ? "light" : "dark")}>
-                {theme === "dark" ? <Sun /> : <Moon />}
+            <Button variant={'outline'} size={'icon'} className="absolute top-8 right-1/2 translate-x-1/2 md:right-12 rounded-full" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>
+                {theme === 'dark' ? <Sun /> : <Moon />}
             </Button>
             <div className="w-full max-w-md space-y-6">
                 <div className="text-center space-y-2">
@@ -92,17 +98,11 @@ export default function Home() {
                     <CardContent className="space-y-4">
                         <div className="flex items-center gap-4 py-2 px-4 rounded-lg bg-muted/50 border border-border/50">
                             <div className="rounded-full bg-primary/10">
-                                <Image
-                                    src={avatar}
-                                    alt="Avatar"
-                                    width={40}
-                                    height={40}
-                                    className="rounded-full object-cover size-10"
-                                />
+                                <Image src="/images/noAvata.png" alt="Avatar" width={40} height={40} className="rounded-full object-cover size-10" />
                             </div>
                             <div className="flex flex-col">
                                 <span className="text-xs text-muted-foreground font-medium uppercase tracking-wider">Họ và tên</span>
-                                <span className="font-semibold">{userName || "Chưa cập nhật"}</span>
+                                <span className="font-semibold">{userName || 'Chưa cập nhật'}</span>
                             </div>
                         </div>
 
@@ -119,22 +119,16 @@ export default function Home() {
                         <div className="pt-2 flex flex-col gap-2">
                             <span className="text-[10px] font-bold text-muted-foreground uppercase">Access Token (Debug)</span>
                             <div className="bg-zinc-950 p-3 rounded-md border border-white/5 overflow-hidden">
-                                <code className="text-xs text-zinc-400 break-all leading-tight font-mono block">
-                                    {token}
-                                </code>
+                                <code className="text-xs text-zinc-400 break-all leading-tight font-mono block">{token}</code>
                             </div>
                         </div>
 
-                        <Button
-                            variant={"destructive"}
-                            onClick={handleLogout}
-                            className="w-full"
-                        >
+                        <Button variant={'destructive'} onClick={handleLogout} className="w-full">
                             Đăng xuất
                         </Button>
                     </CardContent>
                 </Card>
             </div>
-        </main >
+        </main>
     );
 }

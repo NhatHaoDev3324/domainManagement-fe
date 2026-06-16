@@ -1,0 +1,9 @@
+.next/
+node_modules/
+build/
+dist/
+public/
+
+components/custom/
+/docker-compose.yml
+docker-compose.yml

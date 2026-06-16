@@ -1,19 +1,18 @@
-"use client";
+'use client';
 
-import { useSyncExternalStore } from "react";
+import { useSyncExternalStore } from 'react';
 
 interface MountProviderProps {
     children: React.ReactNode;
 }
 
-const emptySubscribe = () => () => { };
+const emptySubscribe = () => () => {};
 
 const MountProvider = ({ children }: MountProviderProps) => {
-
     const isMounted = useSyncExternalStore(
         emptySubscribe,
         () => true,
-        () => false
+        () => false,
     );
 
     if (!isMounted) {
@@ -24,4 +23,3 @@ const MountProvider = ({ children }: MountProviderProps) => {
 };
 
 export default MountProvider;
-
